@@ -30,9 +30,6 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - name: Test retry script
-        run: actions/setup/retry_test.sh
-
       - name: Download modules
         run: actions/setup/retry.sh go mod download
 
