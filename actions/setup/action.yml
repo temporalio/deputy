@@ -59,17 +59,19 @@ runs:
         set -euo pipefail
 
         DEPUTY_PATH="$(go env GOPATH)/bin/deputy"
+        retry="$GITHUB_ACTION_PATH/retry.sh"
 
         # Check if we're in the deputy repository with source code available
         if [ -f "go.mod" ] && grep -q "^module github.com/temporalio/deputy$" go.mod 2>/dev/null; then
           echo "Building Deputy from source (detected deputy repository)..."
+          "$retry" go mod download
           go build -o "$DEPUTY_PATH" .
         elif [ "$INPUT_VERSION" = "latest" ]; then
           echo "Installing Deputy@latest..."
-          go install github.com/temporalio/deputy@latest
+          "$retry" go install github.com/temporalio/deputy@latest
         else
           echo "Installing Deputy@$INPUT_VERSION..."
-          go install "github.com/temporalio/deputy@$INPUT_VERSION"
+          "$retry" go install "github.com/temporalio/deputy@$INPUT_VERSION"
         fi
 
         if [ ! -f "$DEPUTY_PATH" ]; then
