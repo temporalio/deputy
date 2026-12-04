@@ -30,6 +30,12 @@ jobs:
         with:
           go-version-file: go.mod
 
+      - name: Test retry script
+        run: actions/setup/retry_test.sh
+
+      - name: Download modules
+        run: actions/setup/retry.sh go mod download
+
       - name: Build
         run: go build -v ./...
 
@@ -44,6 +50,9 @@ jobs:
         uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version-file: go.mod
+
+      - name: Download modules
+        run: actions/setup/retry.sh go mod download
 
       - name: Build binary for blackbox tests
         run: go build -o deputy-test-binary .
