@@ -71,11 +71,11 @@ func TestGoModuleToolchainTargetNeverDowngrades(t *testing.T) {
 
 func TestGoModuleToolchainPrereleaseTargets(t *testing.T) {
 	for _, tc := range []struct {
-		name string
-		current string
+		name     string
+		current  string
 		versions []string
-		fixed string
-		want string
+		fixed    string
+		want     string
 	}{
 		{"release candidate to stable", "1.25rc1", nil, "1.25.1", "1.25.1"},
 		{"beta to stable", "1.25beta1", nil, "1.25.1", "1.25.1"},
@@ -100,7 +100,7 @@ func TestVendoredGoModuleDoesNotBlockMiseToolchainFix(t *testing.T) {
 	finding := vulnerability.Consolidated{
 		PrimaryID: "GO-2026-1234", Package: "stdlib", Version: "1.23.9",
 		Versions: []string{"1.23.9", "1.24.3"},
-		Fix: &vulnerability.FixVerdict{Status: vulnerability.FixStatusInPlace, Version: "1.23.10"},
+		Fix:      &vulnerability.FixVerdict{Status: vulnerability.FixStatusInPlace, Version: "1.23.10"},
 		ManifestRefs: []dependencyv1.ManifestRef{
 			{Manager: "mise", Path: "mise.toml"},
 			{Manager: "go", Path: "node_modules/dep/go.mod"},
