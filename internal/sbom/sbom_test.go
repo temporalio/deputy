@@ -64,7 +64,9 @@ func Test_ReadModulePath(t *testing.T) {
 func Test_DeriveDisplayName(t *testing.T) {
 	cases := []struct{ name, purl, want string }{
 		{name: "plain", purl: "", want: "plain"},
-		{name: "ignored", purl: "pkg:golang/github.com/foo/bar@v1.0.0", want: "bar"},
+		{name: "github.com/foo/bar", purl: "pkg:golang/github.com/foo/bar@v1.0.0", want: "github.com/foo/bar"},
+		{name: "bar", purl: "pkg:golang/github.com/foo/bar@v1.0.0", want: "github.com/foo/bar"},
+		{name: "", purl: "pkg:golang/github.com/foo/bar@v1.0.0", want: "github.com/foo/bar"},
 	}
 	for _, c := range cases {
 		if got := deriveDisplayName(c.name, c.purl); got != c.want {
