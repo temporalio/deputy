@@ -57,7 +57,7 @@ func parseFlexibleDate(s string, intent string) (time.Time, error) {
 		if t, err := time.Parse(l, st); err == nil {
 			// Interpret as end of day for 'before' boundary to keep inclusivity
 			if intent == "before" || intent == "asof" { // inclusive upper bound
-				return t.Add(23*time.Hour + 59*time.Minute + 59*time.Second), nil
+				return t.AddDate(0, 0, 1).Add(-time.Nanosecond), nil
 			}
 			return t, nil
 		}
@@ -70,7 +70,7 @@ func parseFlexibleDate(s string, intent string) (time.Time, error) {
 			m := t.Month()
 			if intent == "before" || intent == "asof" {
 				// end of month
-				n := time.Date(y, m+1, 1, 0, 0, 0, 0, time.UTC).Add(-time.Second)
+				n := time.Date(y, m+1, 1, 0, 0, 0, 0, time.UTC).Add(-time.Nanosecond)
 				return n, nil
 			}
 			return time.Date(y, m, 1, 0, 0, 0, 0, time.UTC), nil
@@ -81,7 +81,7 @@ func parseFlexibleDate(s string, intent string) (time.Time, error) {
 		if y, err := time.Parse("2006", st); err == nil {
 			year := y.Year()
 			if intent == "before" || intent == "asof" {
-				return time.Date(year, 12, 31, 23, 59, 59, 0, time.UTC), nil
+				return time.Date(year+1, 1, 1, 0, 0, 0, 0, time.UTC).Add(-time.Nanosecond), nil
 			}
 			return time.Date(year, 1, 1, 0, 0, 0, 0, time.UTC), nil
 		}
