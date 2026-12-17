@@ -38,3 +38,33 @@ func TestCommandsFromConsolidatedGoToolchainManifestPaths(t *testing.T) {
 		})
 	}
 }
+
+func TestGoModuleToolchainTargetNeverDowngrades(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		fixes    []string
+		resolved *vulnerability.FixVerdict
+		want     string
+	}{
+		{"compatible shared target", []string{"1.25.2", "1.26.6"}, nil, "1.26.6"},
+		{"no compatible target", []string{"1.25.2"}, nil, ""},
+		{"resolved target below newer module", []string{"1.25.2", "1.26.6"}, &vulnerability.FixVerdict{Status: vulnerability.FixStatusInPlace, Version: "1.25.2"}, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			finding := vulnerability.Consolidated{
+				PrimaryID: "GO-2026-1234", Package: "stdlib", Version: "1.25.1",
+				Versions: []string{"1.25.1", "1.26.3"}, FixedVersions: tc.fixes, Fix: tc.resolved,
+				ManifestRefs: []dependencyv1.ManifestRef{{Manager: "go", Path: "go.mod"}, {Manager: "go", Path: "nested/go.mod"}},
+			}
+			commands, target := CommandsFromConsolidated([]vulnerability.Consolidated{finding})
+			if target != tc.want || (tc.want == "" && len(commands) != 0) || (tc.want != "" && len(commands) != 2) {
+				t.Fatalf("unsafe toolchain target: target=%s, commands=%+v, want %s", target, commands, tc.want)
+			}
+			for _, command := range commands {
+				if command.TargetVersion != tc.want {
+					t.Errorf("unsafe toolchain target: %+v", command)
+				}
+			}
+		})
+	}
+}

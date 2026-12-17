@@ -124,7 +124,24 @@ func buildUpgradeRecommendations(cons []vulnerability.Consolidated) ([]packageUp
 	for _, v := range cons {
 		// Prefer the resolved fix verdict (installability-verified) when present;
 		// otherwise fall back to the advisory's claimed fixed version.
-		best, targetModule, migration, ok := upgradeTargetFor(v)
+		targetFinding := v
+		isGoToolchain := strings.EqualFold(v.Package, "stdlib") || strings.EqualFold(v.Package, "toolchain")
+		hasGoMod := len(v.ManifestRefs) == 0 || slices.ContainsFunc(v.ManifestRefs, func(ref dependencyv1.ManifestRef) bool {
+			return strings.EqualFold(strings.TrimSpace(ref.Manager), "go")
+		})
+		if isGoToolchain && hasGoMod {
+			// One target is shared by these manifests. An exact go get must
+			// not lower the directive of a newer module in the same finding.
+			for _, current := range currentVersionsOf(v) {
+				if compareVersions(current, targetFinding.Version) > 0 {
+					targetFinding.Version = current
+				}
+			}
+		}
+		best, targetModule, migration, ok := upgradeTargetFor(targetFinding)
+		if isGoToolchain && hasGoMod && compareVersions(best, targetFinding.Version) < 0 {
+			continue
+		}
 		if !ok {
 			continue
 		}
