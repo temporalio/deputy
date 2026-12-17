@@ -579,6 +579,18 @@ func stdlibCommands(version string, currentVersions []string, refs []dependencyv
 			})
 		case "go":
 			sawGoMod = true
+			tc, ok := buildGoToolchainCommand(version)
+			if !ok {
+				continue
+			}
+			if ref.Path != "" {
+				tc.Path = ref.Path
+			}
+			if !seen.Add("go|" + tc.Command + "|" + tc.Path) {
+				continue
+			}
+			tc.Vulnerabilities = uniqueSortedStrings(vulnIDs)
+			cmds = append(cmds, tc)
 		}
 	}
 
@@ -587,7 +599,7 @@ func stdlibCommands(version string, currentVersions []string, refs []dependencyv
 	// (none survived the filter), the finding came purely from a derived
 	// manifest, so there is nothing actionable to bump and we emit nothing.
 	allRefsVendored := len(refs) > 0 && survived == 0
-	if !allRefsVendored && (sawGoMod || !sawManaged) {
+	if !allRefsVendored && !sawGoMod && !sawManaged {
 		if tc, ok := buildGoToolchainCommand(version); ok {
 			tc.Vulnerabilities = uniqueSortedStrings(vulnIDs)
 			cmds = append(cmds, tc)
