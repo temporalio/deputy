@@ -40,7 +40,7 @@ func TestFilterPublished(t *testing.T) {
 			}
 			for _, id := range []string{"old", "new", "missing", "invalid"} {
 				result.Findings = append(result.Findings, vulnerability.Finding{
-					AdvisoryID: id, Dependency: dependency.ID{Name: id, Ecosystem: "npm"}, Version: "1.0.0",
+					AdvisoryID: id, Dependency: dependency.ID{Name: id, Ecosystem: "npm"}, Version: "1.0.0", Affected: true,
 				})
 			}
 			result.Consolidated = vulnerability.Consolidate(result.Findings, result.Advisories)
