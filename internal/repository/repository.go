@@ -63,7 +63,7 @@ func (s *Source) Workspace() workspace.FS {
 
 // Open returns a Source backed by an existing repository on disk.
 func Open(path string) (*Source, error) {
-	repo, err := git.PlainOpen(path)
+	repo, err := git.PlainOpenWithOptions(path, &git.PlainOpenOptions{EnableDotGitCommonDir: true})
 	if err != nil {
 		return nil, fmt.Errorf("open git repo: %w", err)
 	}

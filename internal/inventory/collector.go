@@ -582,7 +582,7 @@ func CollectRepositoryAtRef(ctx context.Context, target, ref string, opts Option
 	defer resolved.cleanup()
 
 	// Open the git repository
-	repo, err := git.PlainOpen(resolved.localPath)
+	repo, err := git.PlainOpenWithOptions(resolved.localPath, &git.PlainOpenOptions{EnableDotGitCommonDir: true})
 	if err != nil {
 		otel.SetSpanError(span, err)
 		return nil, fmt.Errorf("failed to open git repository: %w", err)
@@ -1004,7 +1004,7 @@ func refOrHEAD(ref string) string {
 
 // getRepoMetadata extracts commit hash and origin URL from a git repository.
 func getRepoMetadata(repoPath, ref string) (commitHash, originURL string) {
-	repo, err := git.PlainOpen(repoPath)
+	repo, err := git.PlainOpenWithOptions(repoPath, &git.PlainOpenOptions{EnableDotGitCommonDir: true})
 	if err != nil {
 		return "", ""
 	}

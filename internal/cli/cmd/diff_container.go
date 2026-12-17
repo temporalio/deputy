@@ -33,7 +33,7 @@ import (
 func isContainerDiffInContext(base, target, repoPath string) bool {
 	// Check if we're in a Git repository
 	if repoPath != "" {
-		if _, err := git.PlainOpen(repoPath); err == nil {
+		if _, err := git.PlainOpenWithOptions(repoPath, &git.PlainOpenOptions{EnableDotGitCommonDir: true}); err == nil {
 			// We're in a git repository context.
 			// Prefer git diff unless both refs clearly look like container images.
 			// Simple names like "main", "develop", "proto-first" should be treated as git refs
@@ -64,7 +64,7 @@ func isContainerDiffInContext(base, target, repoPath string) bool {
 // Git or container diff.
 func isMixedContainerDiffInContext(base, target, repoPath string) bool {
 	if repoPath != "" {
-		if _, err := git.PlainOpen(repoPath); err == nil {
+		if _, err := git.PlainOpenWithOptions(repoPath, &git.PlainOpenOptions{EnableDotGitCommonDir: true}); err == nil {
 			return isExplicitContainerSignal(base) != isExplicitContainerSignal(target)
 		}
 	}

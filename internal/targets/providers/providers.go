@@ -47,7 +47,7 @@ func (localGitProvider) Detect(_ context.Context, target string) bool {
 	if _, err := os.Stat(filepath.Join(path, ".git")); err == nil {
 		return true
 	}
-	if _, err := git.PlainOpen(path); err == nil {
+	if _, err := git.PlainOpenWithOptions(path, &git.PlainOpenOptions{EnableDotGitCommonDir: true}); err == nil {
 		return true
 	}
 	return false

@@ -10,7 +10,7 @@ import (
 // generating a patch diff. It is used to short‑circuit expensive dependency
 // analysis when go.mod and go.sum are unchanged.
 func CheckFilesChanged(repoPath string, baseRef string, prRef string) ([]string, error) {
-	repo, err := git.PlainOpen(repoPath)
+	repo, err := git.PlainOpenWithOptions(repoPath, &git.PlainOpenOptions{EnableDotGitCommonDir: true})
 	if err != nil {
 		return nil, fmt.Errorf("error opening repository: %w", err)
 	}

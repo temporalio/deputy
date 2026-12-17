@@ -45,7 +45,7 @@ type PathMatcher interface {
 // It supports all Git reference types: branches, tags, commits, remote refs, and Git revision expressions.
 // Dependency-related decisions (e.g., whether to compare with WORKING) are aided by the provided matcher.
 func ParseReferences(repoPath string, args []string, matcher PathMatcher) (baseRef, targetRef string, err error) {
-	repo, err := git.PlainOpen(repoPath)
+	repo, err := git.PlainOpenWithOptions(repoPath, &git.PlainOpenOptions{EnableDotGitCommonDir: true})
 	if err != nil {
 		return "", "", fmt.Errorf("error opening Git repository at %s: %w", repoPath, err)
 	}
