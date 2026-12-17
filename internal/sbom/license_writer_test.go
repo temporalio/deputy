@@ -26,6 +26,7 @@ func TestWriteCycloneDXLicenseChoices(t *testing.T) {
 				Id: "component", Name: "test-package", Type: sbom.Node_PACKAGE,
 				Version: "1.0.0", Licenses: []string{tc.license},
 			}}
+			doc.NodeList.Edges = []*sbom.Edge{{Type: sbom.Edge_dependsOn, From: "root", To: []string{"component"}}}
 			var output bytes.Buffer
 			if err := WriteCycloneDXJSON(doc, &output); err != nil {
 				t.Fatal(err)
