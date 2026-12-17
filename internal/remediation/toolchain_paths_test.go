@@ -188,3 +188,76 @@ func TestToolchainManifestVersionsRemainAssociatedAfterConsolidation(t *testing.
 		}
 	}
 }
+
+func TestGoRuntimeAliasesShareModuleSafetyVersions(t *testing.T) {
+	for _, reverse := range []bool{false, true} {
+		findings := []vulnerability.Finding{
+			{AdvisoryID: "GO-2026-1234", Dependency: dependency.ID{Name: "stdlib", Ecosystem: "Go"}, Version: "1.23.9", Direct: true, Affected: true, ManifestRefs: []dependencyv1.ManifestRef{{Manager: "go", Path: "go.mod"}}},
+			{AdvisoryID: "GO-2026-1234", Dependency: dependency.ID{Name: "toolchain", Ecosystem: "Go"}, Version: "1.24.3", Direct: true, Affected: true, ManifestRefs: []dependencyv1.ManifestRef{{Manager: "go", Path: "nested/go.mod"}}},
+		}
+		if reverse {
+			slices.Reverse(findings)
+		}
+		cons := vulnerability.Consolidate(findings, map[string]*vulnerabilityv1.Advisory{
+			"GO-2026-1234": {Id: "GO-2026-1234", FixedVersions: []string{"1.23.10", "1.24.4"}},
+		})
+		commands, target := CommandsFromConsolidated(cons)
+		if target != "1.24.4" || len(commands) != 2 {
+			t.Fatalf("runtime alias allowed a downgrade: target=%s, commands=%+v", target, commands)
+		}
+		for _, command := range commands {
+			if command.Command != "go get go@1.24.4" {
+				t.Fatalf("runtime alias allowed a downgrade: %+v", command)
+			}
+		}
+	}
+}
+
+func TestFinalSharedToolchainTargetRetainsEarlierModuleRefs(t *testing.T) {
+	for _, reverse := range []bool{false, true} {
+		cons := []vulnerability.Consolidated{
+			{PrimaryID: "GO-2026-A", Package: "stdlib", Version: "1.25.1", Versions: []string{"1.25.1", "1.26.3"}, FixedVersions: []string{"1.25.2", "1.26.6"}, Fix: &vulnerability.FixVerdict{Status: vulnerability.FixStatusInPlace, Version: "1.25.2"}, ManifestRefs: []dependencyv1.ManifestRef{{Manager: "go", Path: "go.mod"}, {Manager: "go", Path: "nested/go.mod"}}},
+			{PrimaryID: "GO-2026-B", Package: "stdlib", Version: "1.26.3", FixedVersions: []string{"1.26.6"}, ManifestRefs: []dependencyv1.ManifestRef{{Manager: "go", Path: "nested/go.mod"}}},
+		}
+		if reverse {
+			slices.Reverse(cons)
+		}
+		commands, target := CommandsFromConsolidated(cons)
+		var paths []string
+		for _, command := range commands {
+			paths = append(paths, command.Path)
+			if command.Command != "go get go@1.26.6" {
+				t.Fatalf("final shared target lost module refs: %+v", command)
+			}
+		}
+		slices.Sort(paths)
+		if target != "1.26.6" || !slices.Equal(paths, []string{"go.mod", "nested/go.mod"}) {
+			t.Fatalf("final shared target lost module refs: target=%s, commands=%+v", target, commands)
+		}
+	}
+}
+
+func TestManagedToolchainTargetsUseTheirGoVersions(t *testing.T) {
+	for _, tc := range []struct {
+		name, current, vendored, want string
+		fixes                         []string
+	}{
+		{"go-prefixed version", "go1.24.9", "", "1.24.10", []string{"1.24.10"}},
+		{"vendored lower branch", "1.24.3", "1.23.9", "1.24.4", []string{"1.23.10", "1.24.4"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			findings := []vulnerability.Finding{
+				{AdvisoryID: "GO-2026-1234", Dependency: dependency.ID{Name: "stdlib", Ecosystem: "Go"}, Version: tc.current, Direct: true, Affected: true, ManifestRefs: []dependencyv1.ManifestRef{{Manager: "mise", Path: "mise.toml"}}},
+			}
+			if tc.vendored != "" {
+				findings = append([]vulnerability.Finding{{AdvisoryID: "GO-2026-1234", Dependency: dependency.ID{Name: "stdlib", Ecosystem: "Go"}, Version: tc.vendored, Direct: true, Affected: true, ManifestRefs: []dependencyv1.ManifestRef{{Manager: "go", Path: "node_modules/dep/go.mod"}}}}, findings...)
+			}
+			cons := vulnerability.Consolidate(findings, map[string]*vulnerabilityv1.Advisory{"GO-2026-1234": {Id: "GO-2026-1234", FixedVersions: tc.fixes}})
+			commands, target := CommandsFromConsolidated(cons)
+			wantCommand := "deputy:mise:update mise.toml go " + tc.want + " " + tc.current
+			if target != tc.want || len(commands) != 1 || commands[0].Command != wantCommand {
+				t.Fatalf("managed Go version lost: target=%s, commands=%+v, want %s", target, commands, wantCommand)
+			}
+		})
+	}
+}
