@@ -272,6 +272,7 @@ func (h *DiffHandler) DiffVulnerabilities(
 			DisplayPath: targetExec.Result.Target.DisplayPath,
 		},
 		GeneratedAt:            timestamppb.Now(),
+		Warnings:               append(internalproto.LabelScanWarnings("base: ", &baseExec.Result), internalproto.LabelScanWarnings("target: ", &targetExec.Result)...),
 		AddedVulnerabilities:   addedFindings,
 		RemovedVulnerabilities: removedFindings,
 		Advisories:             internalproto.AdvisoriesToProto(mergedAdvisories),

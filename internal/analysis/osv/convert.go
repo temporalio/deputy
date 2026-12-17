@@ -317,11 +317,11 @@ func flattenAdvisoryFinding(advisory *vulnerabilityv1.Advisory, finding vulnerab
 
 	var published string
 	if pub := vulnerability.AdvisoryPublished(advisory); !pub.IsZero() {
-		published = pub.Format(time.RFC3339)
+		published = pub.Format(time.RFC3339Nano)
 	}
 	var modified string
 	if mod := vulnerability.AdvisoryModified(advisory); !mod.IsZero() {
-		modified = mod.Format(time.RFC3339)
+		modified = mod.Format(time.RFC3339Nano)
 	}
 
 	return Vulnerability{
