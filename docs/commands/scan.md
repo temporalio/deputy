@@ -327,6 +327,14 @@ $ deputy scan --published-after 2025-01 --published-before 2025-03
 $ deputy scan --as-of 2024-12-31 --ignore-unfixed
 ```
 
+### Publication-date windows
+
+`--published-after`, `--published-before`, and `--as-of` filter findings by the
+advisory's publication timestamp. Bounds are inclusive; date-only upper bounds
+include the selected day. Findings without a valid publication timestamp remain
+in the report, with a warning counting them, rather than silently disappearing.
+The scan statistics reflect the filtered findings; the package count is unchanged.
+
 ### Scanning Directories and SBOMs
 
 ```console

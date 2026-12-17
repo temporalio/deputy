@@ -70,15 +70,15 @@ const (
 // which the OSV expansion has already made deterministic.
 func containerDiffWarnings(baseResult, targetResult *scanning.Result) []string {
 	return slices.Concat(
-		labelScanWarnings(containerDiffBaseWarningPrefix, baseResult),
-		labelScanWarnings(containerDiffTargetWarningPrefix, targetResult),
+		LabelScanWarnings(containerDiffBaseWarningPrefix, baseResult),
+		LabelScanWarnings(containerDiffTargetWarningPrefix, targetResult),
 	)
 }
 
-// labelScanWarnings prefixes one scan's warnings with the side of the diff they
+// LabelScanWarnings prefixes one scan's warnings with the side of the diff they
 // describe, dropping blanks and exact repeats so a reader is not told the same
 // thing twice about the same image.
-func labelScanWarnings(prefix string, result *scanning.Result) []string {
+func LabelScanWarnings(prefix string, result *scanning.Result) []string {
 	if result == nil || len(result.Warnings) == 0 {
 		return nil
 	}

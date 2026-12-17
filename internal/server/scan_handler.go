@@ -135,6 +135,7 @@ func (h *ScanHandler) Scan(
 	}
 
 	// Convert result to proto
+	execution.Result = scanning.FilterPublished(execution.Result, req.Msg.Options.GetPublishedBefore(), req.Msg.Options.GetPublishedAfter())
 	response := internalproto.ScanningResultToProto(&execution.Result)
 
 	// Enrich vulnerabilities with EPSS/KEV data if requested
@@ -313,6 +314,7 @@ func (h *ScanHandler) StreamScan(
 	}
 
 	// Convert result to proto
+	execution.Result = scanning.FilterPublished(execution.Result, req.Msg.Options.GetPublishedBefore(), req.Msg.Options.GetPublishedAfter())
 	response := internalproto.ScanningResultToProto(&execution.Result)
 
 	// Enrich vulnerabilities with EPSS/KEV data if requested
