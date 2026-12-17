@@ -126,9 +126,13 @@ func buildUpgradeRecommendations(cons []vulnerability.Consolidated) ([]packageUp
 		// otherwise fall back to the advisory's claimed fixed version.
 		targetFinding := v
 		isGoToolchain := strings.EqualFold(v.Package, "stdlib") || strings.EqualFold(v.Package, "toolchain")
-		hasGoMod := len(v.ManifestRefs) == 0 || slices.ContainsFunc(v.ManifestRefs, func(ref dependencyv1.ManifestRef) bool {
-			return strings.EqualFold(strings.TrimSpace(ref.Manager), "go")
-		})
+		hasGoMod := len(v.ManifestRefs) == 0
+		for i := range v.ManifestRefs {
+			if strings.EqualFold(strings.TrimSpace(v.ManifestRefs[i].Manager), "go") {
+				hasGoMod = true
+				break
+			}
+		}
 		if isGoToolchain && hasGoMod {
 			// One target is shared by these manifests. An exact go get must
 			// not lower the directive of a newer module in the same finding.
