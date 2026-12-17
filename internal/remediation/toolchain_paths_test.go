@@ -243,6 +243,8 @@ func TestManagedToolchainTargetsUseTheirGoVersions(t *testing.T) {
 		fixes                         []string
 	}{
 		{"go-prefixed version", "go1.24.9", "", "1.24.10", []string{"1.24.10"}},
+		{"go-prefixed multiple release branches", "go1.24.9", "", "1.24.10", []string{"1.23.10", "1.24.10"}},
+		{"prerelease multiple release branches", "1.25rc1", "", "1.25.1", []string{"1.24.10", "1.25.1"}},
 		{"vendored lower branch", "1.24.3", "1.23.9", "1.24.4", []string{"1.23.10", "1.24.4"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

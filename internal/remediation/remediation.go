@@ -305,21 +305,36 @@ func upgradeTargetFor(v vulnerability.Consolidated) (best, targetModule string, 
 	if len(v.FixedVersions) == 0 {
 		return "", "", false, false
 	}
-	best = vulnerability.FindBestFixedVersion(v.FixedVersions, v.Version)
+	if (strings.EqualFold(v.Package, "stdlib") || strings.EqualFold(v.Package, "toolchain")) && version.IsValid(normalizeGoToolchainVersion(v.Version)) {
+		// FindBestFixedVersion orders semver advisory targets, but Go's native
+		// current versions can contain a go prefix or a release candidate.
+		// Filter against that current first, then retain the existing target
+		// validation, ordering and spelling.
+		var eligible []string
+		for _, fixed := range v.FixedVersions {
+			if compareGoToolchainVersions(fixed, v.Version) >= 0 {
+				eligible = append(eligible, fixed)
+			}
+		}
+		best = vulnerability.FindBestFixedVersion(eligible, "")
+	} else {
+		best = vulnerability.FindBestFixedVersion(v.FixedVersions, v.Version)
+	}
 	return best, "", false, best != ""
 }
 
 // compareGoToolchainVersions orders Go release candidates and beta releases using
 // Go's version rules, while retaining the existing fallback for other spellings.
 func compareGoToolchainVersions(a, b string) int {
-	normalize := func(v string) string {
-		return "go" + strings.TrimPrefix(strings.TrimPrefix(strings.TrimSpace(v), "go"), "v")
-	}
-	aGo, bGo := normalize(a), normalize(b)
+	aGo, bGo := normalizeGoToolchainVersion(a), normalizeGoToolchainVersion(b)
 	if version.IsValid(aGo) && version.IsValid(bGo) {
 		return version.Compare(aGo, bGo)
 	}
 	return compareVersions(a, b)
+}
+
+func normalizeGoToolchainVersion(v string) string {
+	return "go" + strings.TrimPrefix(strings.TrimPrefix(strings.TrimSpace(v), "go"), "v")
 }
 
 // compareVersions compares two version strings. Returns >0 if a > b, <0 if a < b, 0 if equal.
