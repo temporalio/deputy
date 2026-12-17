@@ -68,12 +68,9 @@ flowchart TB
 - Standard top-level identifiers include `request`, `pkg`, `target`, `image`, `vulnerabilities`, `vulnerability`, `jwt`, `changes`, `packages`, `sbom`, `config`, `env`, `dependency`, `plan`, `step`, `repo`, `cluster`, `component`, `findings`, and `change`. See the [policy inputs](policy-inputs.md) for the full list and example payloads.
 - `env.command` and `env.entrypoint` indicate the invoking command/entrypoint.
 - Use canonical command names in `commands`: `proxy`, `scan`, `diff`, `sbom`, `fix`, `triage`, `secrets`, `graph`, `server`, `sandbox`. `exec` is accepted as a legacy alias for `sandbox`. Container image diff policies still use `commands: ["diff"]`; `container_diff` is the policy discovery category for the `container_diff_*` entrypoints.
-- Proxy requests always include `request.version` as a string. When no concrete version exists yet (e.g., metadata/index requests), Deputy sets it to the placeholder `"<unknown>"` and also provides:
-  - `request.has_version` (bool): true only when a real version was present in the request path.
-  - `request.raw_version` (string): the original version string (empty when none was present).
-  Use `request.has_version` to guard version-sensitive logic, e.g.:
+- Proxy requests include `request.version` as a string. When no concrete version exists yet (e.g., metadata/index requests), Deputy sets it to the placeholder `"<unknown>"`. Guard version-sensitive logic using the version field:
   ```cel
-  request.has_version &&
+  request.version != "<unknown>" && request.version != "" &&
   iocPkgs.exists(p, p.name == pkg.name && p.versions.exists(v, v.matches(pkg.version)))
   ```
 
@@ -131,15 +128,16 @@ policies:
         reason: "proxy block: high severity vuln"
 ```
 
-Version-aware IOC example (use `has_version` to avoid matching metadata requests):
+Version-aware IOC example (skip requests without a concrete version):
 ```yaml
 policies:
   - name: block-react-ioc
+    entrypoints: [npm_artifact_request]
     vars:
       iocPkgs: [{name: "react", versions: ["18.3.1"]}]
     rules:
       - action: deny
-        when: request.has_version &&
+        when: request.version != "<unknown>" && request.version != "" &&
               iocPkgs.exists(p, p.name == pkg.name && p.versions.exists(v, v.matches(pkg.version)))
         reason: package/version matches IOC
 ```
