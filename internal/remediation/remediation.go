@@ -145,8 +145,21 @@ func buildUpgradeRecommendations(cons []vulnerability.Consolidated) ([]packageUp
 			}
 		}
 		best, targetModule, migration, ok := upgradeTargetFor(targetFinding)
-		if isGoToolchain && hasGoMod && compareGoToolchainVersions(best, targetFinding.Version) < 0 {
-			continue
+		if isGoToolchain && hasGoMod && (!ok || compareGoToolchainVersions(best, targetFinding.Version) < 0) {
+			// A Go-module command must not downgrade another module, but managed
+			// declarations can still apply a partial fix to an older version.
+			var managedRefs []dependencyv1.ManifestRef
+			for _, ref := range v.ManifestRefs {
+				manager := strings.ToLower(strings.TrimSpace(ref.Manager))
+				if (manager == "mise" || manager == "asdf") && !inventory.IsDependencyInstallPath(ref.Path) {
+					managedRefs = append(managedRefs, ref)
+				}
+			}
+			if len(managedRefs) == 0 {
+				continue
+			}
+			v.ManifestRefs = managedRefs
+			best, targetModule, migration, ok = upgradeTargetFor(v)
 		}
 		if !ok {
 			continue
