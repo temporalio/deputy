@@ -1170,6 +1170,10 @@ func readModulePath(ws workspace.ReadableFS) string {
 func deriveDisplayName(name, purlStr string) string {
 	if purlStr != "" {
 		if pu, err := purl.FromString(purlStr); err == nil {
+			// A Go module path is case-sensitive and must survive PURL normalization.
+			if pu.Type == purl.TypeGolang && pu.Namespace != "" && name != "" {
+				return name
+			}
 			return pu.Name
 		}
 	}
