@@ -17,8 +17,8 @@ require (
 	github.com/charmbracelet/fang v1.0.0
 	github.com/charmbracelet/glamour v1.0.0
 	github.com/charmbracelet/lipgloss v1.1.1-0.20250404203927-76690c660834
-	github.com/go-git/go-billy/v5 v5.9.0
-	github.com/go-git/go-git/v5 v5.19.2
+	github.com/go-git/go-billy/v5 v5.9.2
+	github.com/go-git/go-git/v5 v5.19.3
 	github.com/goccy/go-yaml v1.19.2
 	github.com/google/cel-go v0.29.0
 	github.com/google/go-cmp v0.7.0
@@ -39,7 +39,7 @@ require (
 	github.com/pandatix/go-cvss v0.6.2
 	github.com/picatz/jose v0.0.0-20250816152409-7521c7f65f1b
 	github.com/picatz/openai v0.0.0-20251126013453-02ace0a229c7
-	github.com/pjbgf/sha1cd v0.6.0
+	github.com/pjbgf/sha1cd v0.7.0
 	github.com/pmezard/go-difflib v1.0.1-0.20181226105442-5d4384ee4fb2
 	github.com/protobom/protobom v0.5.4
 	github.com/sourcegraph/go-lsp v0.0.0-20240223163137-f80c5dd31dfd

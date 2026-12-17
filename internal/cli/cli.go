@@ -310,7 +310,7 @@ CONNECTION MODES:
 // isInGitRepo checks if the current working directory is inside a git repository.
 func isInGitRepo() bool {
 	// Use the internal git package to check if we're in a Git repository.
-	_, err := git.PlainOpenWithOptions(".", &git.PlainOpenOptions{DetectDotGit: true})
+	_, err := git.PlainOpenWithOptions(".", &git.PlainOpenOptions{DetectDotGit: true, EnableDotGitCommonDir: true})
 	return err == nil
 }
 

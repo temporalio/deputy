@@ -928,7 +928,7 @@ func runHistoricalSecretsScan(ctx context.Context, out io.Writer, errW io.Writer
 // This is ideal for CI/CD pipelines to detect new secrets in PRs.
 func runDiffSecretsScan(ctx context.Context, out io.Writer, errW io.Writer, repoPath, baseRef, targetRef, format string, noRedact bool, pathFilter string) (int, error) {
 	// Open repository
-	repo, err := git.PlainOpen(repoPath)
+	repo, err := git.PlainOpenWithOptions(repoPath, &git.PlainOpenOptions{EnableDotGitCommonDir: true})
 	if err != nil {
 		return 0, fmt.Errorf("opening git repository: %w", err)
 	}

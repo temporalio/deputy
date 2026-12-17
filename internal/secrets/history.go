@@ -111,7 +111,7 @@ func NewHistoryScanner(config HistoryScanConfig) (*HistoryScanner, error) {
 
 // ScanRepository scans a git repository's history for secrets.
 func (h *HistoryScanner) ScanRepository(ctx context.Context, repoPath string) (*HistoryScanResult, error) {
-	repo, err := git.PlainOpen(repoPath)
+	repo, err := git.PlainOpenWithOptions(repoPath, &git.PlainOpenOptions{EnableDotGitCommonDir: true})
 	if err != nil {
 		return nil, err
 	}
@@ -395,7 +395,7 @@ func isBinaryFile(name string) bool {
 
 // ScanDiff scans the diff between two git refs for new secrets.
 func (h *HistoryScanner) ScanDiff(ctx context.Context, repoPath, baseRef, headRef string) ([]Finding, error) {
-	repo, err := git.PlainOpen(repoPath)
+	repo, err := git.PlainOpenWithOptions(repoPath, &git.PlainOpenOptions{EnableDotGitCommonDir: true})
 	if err != nil {
 		return nil, err
 	}

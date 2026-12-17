@@ -278,7 +278,9 @@ Deputy automatically retries on rate limit errors (HTTP 429) with exponential ba
 
 ## Git Diff
 
-Compare dependencies between Git references (branches, tags, commits).
+Compare dependencies between Git references (branches, tags, commits). Linked
+worktrees created with `git worktree add` use their own checked-out HEAD and the
+repository's shared branches, tags, and remote-tracking refs.
 
 ## How Diff Works
 

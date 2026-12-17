@@ -1362,7 +1362,7 @@ func outputText(w io.Writer, errW io.Writer, result scanning.Result, ignoreUnfix
 
 	// Check for working tree changes
 	if strings.TrimSpace(localPath) != "" {
-		if repo, err := git.PlainOpen(localPath); err == nil {
+		if repo, err := git.PlainOpenWithOptions(localPath, &git.PlainOpenOptions{EnableDotGitCommonDir: true}); err == nil {
 			if wt, err := repo.Worktree(); err == nil {
 				if st, err := wt.Status(); err == nil && !st.IsClean() {
 					shortRef = "WORKING"
