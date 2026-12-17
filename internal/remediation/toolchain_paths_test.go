@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	dependencyv1 "github.com/temporalio/deputy/gen/deputy/dependency/v1"
+	vulnerabilityv1 "github.com/temporalio/deputy/gen/deputy/vulnerability/v1"
+	"github.com/temporalio/deputy/internal/dependency"
 	"github.com/temporalio/deputy/internal/vulnerability"
 )
 
@@ -128,6 +130,61 @@ func TestManagedToolchainFixSurvivesUnsafeGoModule(t *testing.T) {
 		commands, target := CommandsFromConsolidated([]vulnerability.Consolidated{finding})
 		if target != "1.23.10" || len(commands) != 1 || commands[0].Command != "deputy:mise:update mise.toml go 1.23.10 1.23.9" {
 			t.Fatalf("safe managed fix lost (resolved=%v): target=%s, commands=%+v", resolved, target, commands)
+		}
+	}
+}
+
+func TestToolchainManifestVersionsRemainAssociatedAfterConsolidation(t *testing.T) {
+	for _, tc := range []struct {
+		name, module, managed, fixed string
+		want                         []string
+	}{
+		{"only module is fixable", "1.23.9", "1.24.3", "1.23.10", []string{"go.mod"}},
+		{"only managed declaration is fixable", "1.24.3", "1.23.9", "1.23.10", []string{"mise.toml"}},
+		{"both declarations are fixable", "1.23.9", "1.24.3", "1.24.4", []string{"go.mod", "mise.toml"}},
+		{"prerelease module is fixable", "1.25rc1", "1.26.3", "1.25.1", []string{"go.mod"}},
+	} {
+		for _, managedFirst := range []bool{false, true} {
+			name := tc.name
+			if managedFirst {
+				name += " managed first"
+			}
+			t.Run(name, func(t *testing.T) {
+				findings := []vulnerability.Finding{
+					{AdvisoryID: "GO-2026-1234", Dependency: dependency.ID{Name: "stdlib", Ecosystem: "Go"}, Version: tc.module, Direct: true, Affected: true, ManifestRefs: []dependencyv1.ManifestRef{{Manager: "go", Path: "go.mod"}}},
+					{AdvisoryID: "GO-2026-1234", Dependency: dependency.ID{Name: "stdlib", Ecosystem: "Go"}, Version: tc.managed, Direct: true, Affected: true, ManifestRefs: []dependencyv1.ManifestRef{{Manager: "mise", Path: "mise.toml"}}},
+				}
+				if managedFirst {
+					slices.Reverse(findings)
+				}
+				cons := vulnerability.Consolidate(findings, map[string]*vulnerabilityv1.Advisory{
+					"GO-2026-1234": {Id: "GO-2026-1234", FixedVersions: []string{tc.fixed}},
+				})
+				if len(cons) != 1 {
+					t.Fatalf("expected one consolidated finding, got %d", len(cons))
+				}
+				for _, resolved := range []bool{false, true} {
+					if resolved {
+						cons[0].Fix = &vulnerability.FixVerdict{Status: vulnerability.FixStatusInPlace, Version: tc.fixed}
+					}
+					commands, _ := CommandsFromConsolidated(cons)
+					var paths []string
+					for _, command := range commands {
+						paths = append(paths, command.Path)
+						wantCommand := "go get go@" + tc.fixed
+						if command.Manager == "mise" {
+							wantCommand = "deputy:mise:update mise.toml go " + tc.fixed + " " + tc.managed
+						}
+						if command.Command != wantCommand {
+							t.Fatalf("manifest version attribution lost: command=%+v, want %s", command, wantCommand)
+						}
+					}
+					slices.Sort(paths)
+					if !slices.Equal(paths, tc.want) {
+						t.Fatalf("manifest version attribution lost (resolved=%v): paths=%v, want %v", resolved, paths, tc.want)
+					}
+				}
+			})
 		}
 	}
 }

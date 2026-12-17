@@ -89,10 +89,10 @@ type packageUpgrade struct {
 
 // CommandsFromConsolidated derives recommended commands and stdlib upgrades.
 func CommandsFromConsolidated(cons []vulnerability.Consolidated) ([]Command, string) {
-	upgrades, stdlib, stdlibRefs, stdlibVulnIDs, stdlibCurrents := buildUpgradeRecommendations(cons)
+	upgrades, stdlib, stdlibRefs, stdlibVulnIDs, stdlibCurrents, manifestCurrents := buildUpgradeRecommendations(cons)
 	cmds := dedupeCommands(upgrades)
 	if stdlib != "" {
-		cmds = append(cmds, stdlibCommands(stdlib, stdlibCurrents, stdlibRefs, stdlibVulnIDs)...)
+		cmds = append(cmds, stdlibCommands(stdlib, stdlibCurrents, stdlibRefs, stdlibVulnIDs, manifestCurrents)...)
 	}
 	slices.SortFunc(cmds, func(a, b Command) int {
 		if n := cmp.Compare(a.managerRank, b.managerRank); n != 0 {
@@ -113,11 +113,12 @@ func CommandsFromConsolidated(cons []vulnerability.Consolidated) ([]Command, str
 // The final return value lists the unique current Go versions across the stdlib
 // findings, so fixes that edit a manifest in place can target the vulnerable
 // declaration when it is unambiguous.
-func buildUpgradeRecommendations(cons []vulnerability.Consolidated) ([]packageUpgrade, string, []dependencyv1.ManifestRef, []string, []string) {
+func buildUpgradeRecommendations(cons []vulnerability.Consolidated) ([]packageUpgrade, string, []dependencyv1.ManifestRef, []string, []string, map[string][]string) {
 	var stdlibRec string
 	var stdlibRefs []dependencyv1.ManifestRef
 	var stdlibVulnIDs []string
 	var stdlibCurrents []string
+	manifestCurrents := map[string][]string{}
 
 	// Track the best (highest) recommended version per package
 	pkgBest := map[string]*packageUpgrade{}
@@ -127,18 +128,23 @@ func buildUpgradeRecommendations(cons []vulnerability.Consolidated) ([]packageUp
 		// otherwise fall back to the advisory's claimed fixed version.
 		targetFinding := v
 		isGoToolchain := strings.EqualFold(v.Package, "stdlib") || strings.EqualFold(v.Package, "toolchain")
+		var goRefs []dependencyv1.ManifestRef
 		hasGoMod := len(v.ManifestRefs) == 0
 		for i := range v.ManifestRefs {
 			if strings.EqualFold(strings.TrimSpace(v.ManifestRefs[i].Manager), "go") &&
 				!inventory.IsDependencyInstallPath(v.ManifestRefs[i].Path) {
 				hasGoMod = true
-				break
+				goRefs = mergeManifestRefs(goRefs, v.ManifestRefs[i:i+1])
 			}
 		}
 		if isGoToolchain && hasGoMod {
 			// One target is shared by these manifests. An exact go get must
 			// not lower the directive of a newer module in the same finding.
-			for _, current := range currentVersionsOf(v) {
+			currents := currentVersionsForManifestRefs(v, goRefs)
+			if len(currents) > 0 {
+				targetFinding.Version = currents[0]
+			}
+			for _, current := range currents {
 				if compareGoToolchainVersions(current, targetFinding.Version) > 0 {
 					targetFinding.Version = current
 				}
@@ -160,7 +166,17 @@ func buildUpgradeRecommendations(cons []vulnerability.Consolidated) ([]packageUp
 				continue
 			}
 			v.ManifestRefs = managedRefs
-			best, targetModule, migration, ok = upgradeTargetFor(v)
+			managedFinding := v
+			currents := currentVersionsForManifestRefs(v, managedRefs)
+			if len(currents) > 0 {
+				managedFinding.Version = currents[0]
+				for _, current := range currents[1:] {
+					if compareGoToolchainVersions(current, managedFinding.Version) < 0 {
+						managedFinding.Version = current
+					}
+				}
+			}
+			best, targetModule, migration, ok = upgradeTargetFor(managedFinding)
 		}
 		if !ok {
 			continue
@@ -178,6 +194,13 @@ func buildUpgradeRecommendations(cons []vulnerability.Consolidated) ([]packageUp
 			stdlibRefs = mergeManifestRefs(stdlibRefs, v.ManifestRefs)
 			stdlibVulnIDs = append(stdlibVulnIDs, v.PrimaryID)
 			stdlibCurrents = mergeStrings(stdlibCurrents, currentVersionsOf(v))
+			for i := range v.ManifestRefs {
+				ref := &v.ManifestRefs[i]
+				if currents := v.ManifestVersions(ref.Manager, ref.Path); len(currents) > 0 {
+					key := ref.Manager + "|" + ref.Path
+					manifestCurrents[key] = mergeStrings(manifestCurrents[key], currents)
+				}
+			}
 			continue
 		}
 
@@ -229,7 +252,7 @@ func buildUpgradeRecommendations(cons []vulnerability.Consolidated) ([]packageUp
 		upgrades = append(upgrades, *u)
 	}
 
-	return upgrades, stdlibRec, stdlibRefs, stdlibVulnIDs, currentsReplacedBy(stdlibRec, stdlibCurrents)
+	return upgrades, stdlibRec, stdlibRefs, stdlibVulnIDs, currentsReplacedBy(stdlibRec, stdlibCurrents), manifestCurrents
 }
 
 // currentsReplacedBy returns the installed versions a single upgrade to target
@@ -360,6 +383,20 @@ func mergeManifestRefs(a, b []dependencyv1.ManifestRef) []dependencyv1.ManifestR
 		}
 	}
 	return result
+}
+
+// currentVersionsForManifestRefs preserves source attribution when available.
+// Older callers constructing Consolidated directly retain the flat-list fallback.
+func currentVersionsForManifestRefs(v vulnerability.Consolidated, refs []dependencyv1.ManifestRef) []string {
+	var versions []string
+	for i := range refs {
+		ref := &refs[i]
+		versions = mergeStrings(versions, v.ManifestVersions(ref.Manager, ref.Path))
+	}
+	if len(versions) == 0 {
+		return currentVersionsOf(v)
+	}
+	return versions
 }
 
 // mergeStrings combines two slices of strings, deduplicating.
@@ -586,7 +623,7 @@ func buildGoToolchainCommand(version string) (Command, bool) {
 // back to the go.mod command to preserve prior behavior. currentVersions are
 // the vulnerable Go versions across the findings; the mise edit uses them to
 // target the matching elements of a multi-version declaration.
-func stdlibCommands(version string, currentVersions []string, refs []dependencyv1.ManifestRef, vulnIDs []string) []Command {
+func stdlibCommands(version string, currentVersions []string, refs []dependencyv1.ManifestRef, vulnIDs []string, manifestCurrents map[string][]string) []Command {
 	var cmds []Command
 	seen := collections.NewSet[string]()
 	sawManaged := false
@@ -604,7 +641,14 @@ func stdlibCommands(version string, currentVersions []string, refs []dependencyv
 		switch strings.ToLower(strings.TrimSpace(ref.Manager)) {
 		case "mise", "asdf":
 			sawManaged = true
-			rec := recommendCommand(ref.Manager, ref.Path, "stdlib", currentVersions, version, nil, dependency.ManifestRefComponentKey(ref))
+			currents := currentVersions
+			if attributed, ok := manifestCurrents[ref.Manager+"|"+ref.Path]; ok {
+				currents = currentsReplacedBy(version, attributed)
+				if len(currents) == 0 {
+					continue
+				}
+			}
+			rec := recommendCommand(ref.Manager, ref.Path, "stdlib", currents, version, nil, dependency.ManifestRefComponentKey(ref))
 			if rec.command == "" {
 				continue
 			}
