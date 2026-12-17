@@ -29,7 +29,7 @@ func TestScanPublicationWindow(t *testing.T) {
 	}))
 	defer osv.Close()
 	t.Setenv("DEPUTY_OSV_BASE_URL", osv.URL)
-	_, handler := scanv1connect.NewScanServiceHandler(NewScanHandler())
+	_, handler := scanv1connect.NewScanServiceHandler(NewScanHandler(WithLocalMode()))
 	rpc := httptest.NewServer(handler)
 	defer rpc.Close()
 	client := scanv1connect.NewScanServiceClient(rpc.Client(), rpc.URL)
