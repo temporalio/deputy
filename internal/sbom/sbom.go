@@ -1130,6 +1130,10 @@ func normalizeGolangPURLString(purlStr string, ws workspace.ReadableFS) string {
 	if pp.Namespace != "" {
 		full = pp.Namespace + "/" + pp.Name
 	}
+	// SCALIBR's binary extractor calls the Go runtime "go"; go.mod uses "stdlib".
+	if full == "go" {
+		full = "stdlib"
+	}
 	if full == "." || strings.HasPrefix(full, "./") {
 		modPath := readModulePath(ws)
 		if modPath == "" {
