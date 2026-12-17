@@ -149,10 +149,11 @@ func buildUpgradeRecommendations(cons []vulnerability.Consolidated) ([]packageUp
 			// A Go-module command must not downgrade another module, but managed
 			// declarations can still apply a partial fix to an older version.
 			var managedRefs []dependencyv1.ManifestRef
-			for _, ref := range v.ManifestRefs {
+			for i := range v.ManifestRefs {
+				ref := &v.ManifestRefs[i]
 				manager := strings.ToLower(strings.TrimSpace(ref.Manager))
 				if (manager == "mise" || manager == "asdf") && !inventory.IsDependencyInstallPath(ref.Path) {
-					managedRefs = append(managedRefs, ref)
+					managedRefs = mergeManifestRefs(managedRefs, v.ManifestRefs[i:i+1])
 				}
 			}
 			if len(managedRefs) == 0 {
