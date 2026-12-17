@@ -160,7 +160,8 @@ result is never mistaken for complete coverage:
 - **`findings[].sources`**: which advisory source(s) reported each finding
   (e.g. `["osv"]`). Multiple entries mean independent corroboration.
 - **`advisories[].kind`**: distinguishes `FINDING_KIND_MALWARE` (e.g. OSV
-  `MAL-` records) from ordinary vulnerabilities.
+  `MAL-` records and advisories marked with CWE-506, Embedded Malicious Code)
+  from ordinary vulnerabilities.
 - **`warnings`** (JSON/API, printed as `Warning:` lines in text output): gaps
   that opened while the sources answered. OSV can withdraw, rename, or merge a
   record between the batch query that reports it and the lookup that expands it,

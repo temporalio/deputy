@@ -151,6 +151,10 @@ func TestAdvisoryKind(t *testing.T) {
 		{"malware id", &vulnerabilityv1.Advisory{Id: "MAL-2024-1"}, vulnerabilityv1.FindingKind_FINDING_KIND_MALWARE},
 		{"malware alias", &vulnerabilityv1.Advisory{Id: "GHSA-x", Aliases: []string{"MAL-2024-2"}}, vulnerabilityv1.FindingKind_FINDING_KIND_MALWARE},
 		{"cve", &vulnerabilityv1.Advisory{Id: "CVE-2024-1"}, vulnerabilityv1.FindingKind_FINDING_KIND_VULNERABILITY},
+		{"embedded malware", &vulnerabilityv1.Advisory{Id: "GHSA-g2q5-5433-rhrf", Cwes: []string{"CWE-506"}}, vulnerabilityv1.FindingKind_FINDING_KIND_MALWARE},
+		{"embedded malware among other weaknesses", &vulnerabilityv1.Advisory{Id: "GHSA-73qr-pfmq-6rp8", Cwes: []string{"CWE-79", "CWE-506"}}, vulnerabilityv1.FindingKind_FINDING_KIND_MALWARE},
+		{"other weakness", &vulnerabilityv1.Advisory{Id: "GHSA-x", Cwes: []string{"CWE-79"}}, vulnerabilityv1.FindingKind_FINDING_KIND_VULNERABILITY},
+		{"nil advisory", nil, vulnerabilityv1.FindingKind_FINDING_KIND_VULNERABILITY},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
