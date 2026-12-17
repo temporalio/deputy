@@ -21,7 +21,8 @@ func TestWriteCycloneDXLicenseChoices(t *testing.T) {
 	} {
 		t.Run(tc.license, func(t *testing.T) {
 			doc := sbom.NewDocument()
-			doc.NodeList.Nodes = []*sbom.Node{{
+			doc.NodeList.RootElements = []string{"root"}
+			doc.NodeList.Nodes = []*sbom.Node{{Id: "root", Name: "test-root", Type: sbom.Node_PACKAGE}, {
 				Id: "component", Name: "test-package", Type: sbom.Node_PACKAGE,
 				Version: "1.0.0", Licenses: []string{tc.license},
 			}}
