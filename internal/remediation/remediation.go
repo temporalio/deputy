@@ -3,6 +3,7 @@ package remediation
 import (
 	"cmp"
 	"fmt"
+	"go/version"
 	"path"
 	"slices"
 	"strconv"
@@ -128,7 +129,8 @@ func buildUpgradeRecommendations(cons []vulnerability.Consolidated) ([]packageUp
 		isGoToolchain := strings.EqualFold(v.Package, "stdlib") || strings.EqualFold(v.Package, "toolchain")
 		hasGoMod := len(v.ManifestRefs) == 0
 		for i := range v.ManifestRefs {
-			if strings.EqualFold(strings.TrimSpace(v.ManifestRefs[i].Manager), "go") {
+			if strings.EqualFold(strings.TrimSpace(v.ManifestRefs[i].Manager), "go") &&
+				!inventory.IsDependencyInstallPath(v.ManifestRefs[i].Path) {
 				hasGoMod = true
 				break
 			}
@@ -137,13 +139,13 @@ func buildUpgradeRecommendations(cons []vulnerability.Consolidated) ([]packageUp
 			// One target is shared by these manifests. An exact go get must
 			// not lower the directive of a newer module in the same finding.
 			for _, current := range currentVersionsOf(v) {
-				if compareVersions(current, targetFinding.Version) > 0 {
+				if compareGoToolchainVersions(current, targetFinding.Version) > 0 {
 					targetFinding.Version = current
 				}
 			}
 		}
 		best, targetModule, migration, ok := upgradeTargetFor(targetFinding)
-		if isGoToolchain && hasGoMod && compareVersions(best, targetFinding.Version) < 0 {
+		if isGoToolchain && hasGoMod && compareGoToolchainVersions(best, targetFinding.Version) < 0 {
 			continue
 		}
 		if !ok {
@@ -272,6 +274,19 @@ func upgradeTargetFor(v vulnerability.Consolidated) (best, targetModule string, 
 	}
 	best = vulnerability.FindBestFixedVersion(v.FixedVersions, v.Version)
 	return best, "", false, best != ""
+}
+
+// compareGoToolchainVersions orders Go release candidates and beta releases using
+// Go's version rules, while retaining the existing fallback for other spellings.
+func compareGoToolchainVersions(a, b string) int {
+	normalize := func(v string) string {
+		return "go" + strings.TrimPrefix(strings.TrimPrefix(strings.TrimSpace(v), "go"), "v")
+	}
+	aGo, bGo := normalize(a), normalize(b)
+	if version.IsValid(aGo) && version.IsValid(bGo) {
+		return version.Compare(aGo, bGo)
+	}
+	return compareVersions(a, b)
 }
 
 // compareVersions compares two version strings. Returns >0 if a > b, <0 if a < b, 0 if equal.

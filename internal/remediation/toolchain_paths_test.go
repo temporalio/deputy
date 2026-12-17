@@ -68,3 +68,46 @@ func TestGoModuleToolchainTargetNeverDowngrades(t *testing.T) {
 		})
 	}
 }
+
+func TestGoModuleToolchainPrereleaseTargets(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		current string
+		versions []string
+		fixed string
+		want string
+	}{
+		{"release candidate to stable", "1.25rc1", nil, "1.25.1", "1.25.1"},
+		{"beta to stable", "1.25beta1", nil, "1.25.1", "1.25.1"},
+		{"prefixed release candidate", "v1.25rc1", nil, "1.25.1", "1.25.1"},
+		{"newer prerelease module", "1.25.1", []string{"1.25.1", "1.26rc1"}, "1.25.9", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			finding := vulnerability.Consolidated{
+				PrimaryID: "GO-2026-1234", Package: "stdlib", Version: tc.current,
+				Versions: tc.versions, FixedVersions: []string{tc.fixed},
+				ManifestRefs: []dependencyv1.ManifestRef{{Manager: "go", Path: "go.mod"}},
+			}
+			commands, target := CommandsFromConsolidated([]vulnerability.Consolidated{finding})
+			if target != tc.want || (tc.want == "" && len(commands) != 0) || (tc.want != "" && len(commands) != 1) {
+				t.Fatalf("incorrect prerelease target: target=%s, commands=%+v, want %s", target, commands, tc.want)
+			}
+		})
+	}
+}
+
+func TestVendoredGoModuleDoesNotBlockMiseToolchainFix(t *testing.T) {
+	finding := vulnerability.Consolidated{
+		PrimaryID: "GO-2026-1234", Package: "stdlib", Version: "1.23.9",
+		Versions: []string{"1.23.9", "1.24.3"},
+		Fix: &vulnerability.FixVerdict{Status: vulnerability.FixStatusInPlace, Version: "1.23.10"},
+		ManifestRefs: []dependencyv1.ManifestRef{
+			{Manager: "mise", Path: "mise.toml"},
+			{Manager: "go", Path: "node_modules/dep/go.mod"},
+		},
+	}
+	commands, target := CommandsFromConsolidated([]vulnerability.Consolidated{finding})
+	if target != "1.23.10" || len(commands) != 1 || commands[0].Path != "mise.toml" || commands[0].TargetVersion != "1.23.10" {
+		t.Fatalf("vendored module suppressed mise remediation: target=%s, commands=%+v", target, commands)
+	}
+}
