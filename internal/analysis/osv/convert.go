@@ -330,6 +330,7 @@ func flattenAdvisoryFinding(advisory *vulnerabilityv1.Advisory, finding vulnerab
 		Summary:         advisory.Summary,
 		Details:         advisory.Details,
 		CVE:             advisory.Cve,
+		CWEs:            slices.Clone(advisory.Cwes),
 		Severity:        sev,
 		SeverityType:    sevType,
 		Package:         finding.Dependency.Name,

@@ -99,11 +99,13 @@ func (s *osvSource) Query(ctx context.Context, pkgs []*dependencyv1.Package) (*R
 
 // AdvisoryKind classifies an advisory as malware or vulnerability. OSV publishes
 // malicious-package records under the "MAL-" identifier prefix, on either the
-// record itself or one of its aliases. It is exported so every surface that
+// record itself or one of its aliases. GitHub advisories also identify embedded
+// malicious code with CWE-506. It is exported so every surface that
 // serves OSV advisories (scan findings, advisory lookups) classifies them
 // identically.
 func AdvisoryKind(adv *vulnerabilityv1.Advisory) vulnerabilityv1.FindingKind {
-	if isMalwareID(adv.GetId()) || slices.ContainsFunc(adv.GetAliases(), isMalwareID) {
+	if isMalwareID(adv.GetId()) || slices.ContainsFunc(adv.GetAliases(), isMalwareID) ||
+		slices.Contains(adv.GetCwes(), "CWE-506") {
 		return vulnerabilityv1.FindingKind_FINDING_KIND_MALWARE
 	}
 	return vulnerabilityv1.FindingKind_FINDING_KIND_VULNERABILITY

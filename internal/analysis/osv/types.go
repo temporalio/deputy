@@ -23,6 +23,7 @@ type Vulnerability struct {
 	Summary          string
 	Details          string
 	CVE              string
+	CWEs             []string
 	Severity         string
 	SeverityType     string
 	Package          string
