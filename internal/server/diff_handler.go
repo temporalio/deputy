@@ -214,6 +214,9 @@ func (h *DiffHandler) DiffVulnerabilities(
 		defer targetExec.Close()
 	}
 
+	baseExec.Result = scanning.FilterPublished(baseExec.Result, req.Msg.ScanOptions.GetPublishedBefore(), req.Msg.ScanOptions.GetPublishedAfter())
+	targetExec.Result = scanning.FilterPublished(targetExec.Result, req.Msg.ScanOptions.GetPublishedBefore(), req.Msg.ScanOptions.GetPublishedAfter())
+
 	// Build vulnerability ID sets for comparison
 	baseVulnIDs := make(map[string]bool)
 	for _, f := range baseExec.Result.Findings {
@@ -369,6 +372,9 @@ func (h *DiffHandler) DiffContainerImages(ctx context.Context, req *connect.Requ
 
 	defer baseRes.exec.Close()
 	defer targetRes.exec.Close()
+
+	baseRes.exec.Result = scanning.FilterPublished(baseRes.exec.Result, opts.ScanOptions.GetPublishedBefore(), opts.ScanOptions.GetPublishedAfter())
+	targetRes.exec.Result = scanning.FilterPublished(targetRes.exec.Result, opts.ScanOptions.GetPublishedBefore(), opts.ScanOptions.GetPublishedAfter())
 
 	// Build the response using the scanning results
 	response := internalproto.BuildContainerDiffResponseFromScanning(&baseRes.exec.Result, &targetRes.exec.Result)
